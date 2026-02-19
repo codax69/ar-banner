@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AR Banner — Asset Generator</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: #0a0a1a;
+        color: #fff;
+        min-height: 100vh;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        text-align: center;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #6c63ff, #ff6584);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .subtitle {
+        text-align: center;
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 0.85rem;
+        margin-bottom: 32px;
+      }
+      .sections {
+        max-width: 700px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 24px;
+      }
+      .card h2 {
+        font-size: 1.1rem;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .card p {
+        font-size: 0.82rem;
+        color: rgba(255, 255, 255, 0.5);
+        margin-bottom: 16px;
+        line-height: 1.5;
+      }
+      .btn {
+        padding: 12px 28px;
+        border: none;
+        border-radius: 50px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      .btn:active {
+        transform: scale(0.96);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #6c63ff, #ff6584);
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(108, 99, 255, 0.3);
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .btn-group {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .status {
+        margin-top: 12px;
+        font-size: 0.8rem;
+        color: #48c78e;
+        min-height: 20px;
+      }
+      .preview {
+        margin-top: 16px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: none;
+      }
+      .preview canvas,
+      .preview video {
+        width: 100%;
+        display: block;
+      }
+      .step-number {
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, #6c63ff, #ff6584);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      a {
+        color: #6c63ff;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .note {
+        background: rgba(108, 99, 255, 0.1);
+        border: 1px solid rgba(108, 99, 255, 0.2);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 0.78rem;
+        color: rgba(255, 255, 255, 0.6);
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🛠️ AR Asset Generator</h1>
+    <p class="subtitle">
+      Generate all required files for your AR Banner project
+    </p>
+
+    <div class="sections">
+      <!-- STEP 1: BANNER IMAGE -->
+      <div class="card">
+        <h2><span class="step-number">1</span> Generate Banner Image</h2>
+        <p>
+          Creates a high-contrast sample banner image (1280×720) optimized for
+          NFT image tracking. You can also use your own custom banner image
+          instead.
+        </p>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generateBanner()">
+            Generate Sample Banner
+          </button>
+          <button class="btn btn-secondary" onclick="downloadBanner()">
+            Download as PNG
+          </button>
+        </div>
+        <div class="status" id="banner-status"></div>
+        <div class="preview" id="banner-preview">
+          <canvas id="banner-canvas" width="1280" height="720"></canvas>
+        </div>
+      </div>
+
+      <!-- STEP 2: NFT MARKERS -->
+      <div class="card">
+        <h2><span class="step-number">2</span> Generate NFT Marker Files</h2>
+        <p>
+          Take the banner image (from Step 1 or your own) to the NFT Marker
+          Creator tool. It will generate the 3 required files:
+          <strong>banner.fset</strong>, <strong>banner.fset3</strong>,
+          <strong>banner.iset</strong>.
+        </p>
+        <div class="btn-group">
+          <a
+            href="https://carnaux.github.io/NFT-Marker-Creator/"
+            target="_blank"
+            class="btn btn-primary"
+            >Open NFT Marker Creator ↗</a
+          >
+        </div>
+        <div class="note" style="margin-top: 16px">
+          <strong>Instructions:</strong><br />
+          1. Click the link above to open the NFT Marker Creator<br />
+          2. Upload your banner image (the PNG from Step 1)<br />
+          3. Wait 1–3 minutes for processing<br />
+          4. Download the generated files<br />
+          5. Rename them to <strong>banner.fset</strong>,
+          <strong>banner.fset3</strong>, <strong>banner.iset</strong><br />
+          6. Place them in your <strong>AR Banner</strong> project folder
+        </div>
+      </div>
+
+      <!-- STEP 3: PROMO VIDEO -->
+      <div class="card">
+        <h2><span class="step-number">3</span> Generate Promo Video</h2>
+        <p>
+          Creates a sample MP4 promo video (1280×720, ~5 seconds) with animated
+          text and effects. You can replace this with your own video later.
+        </p>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generateVideo()">
+            Generate Sample Video
+          </button>
+          <button
+            class="btn btn-secondary"
+            onclick="downloadVideo()"
+            id="download-video-btn"
+            disabled
+          >
+            Download as MP4
+          </button>
+        </div>
+        <div class="status" id="video-status"></div>
+        <div class="preview" id="video-preview">
+          <video id="video-output" controls loop muted></video>
+        </div>
+      </div>
+
+      <!-- STEP 4: DONE -->
+      <div class="card">
+        <h2><span class="step-number">4</span> Final Setup</h2>
+        <p>Once you have all files, place them in your project folder:</p>
+        <div class="note">
+          <strong>📁 AR Banner/</strong><br />
+          ├── index.html (already created ✓)<br />
+          ├── promo.mp4 (from Step 3)<br />
+          ├── banner.fset (from Step 2)<br />
+          ├── banner.fset3 (from Step 2)<br />
+          └── banner.iset (from Step 2)<br /><br />
+          Then reload <strong>index.html</strong> — the setup screen should show
+          all ✓ green checks.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ==================== BANNER GENERATOR ====================
+      function generateBanner() {
+        const canvas = document.getElementById("banner-canvas");
+        const ctx = canvas.getContext("2d");
+        const W = 1280,
+          H = 720;
+
+        // Dark gradient background
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#0a0a2e");
+        bg.addColorStop(0.5, "#1a1a4e");
+        bg.addColorStop(1, "#0a0a2e");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Circuit-like grid pattern for high-contrast tracking features
+        ctx.strokeStyle = "rgba(108, 99, 255, 0.15)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y < H; y += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // Random dots (feature points for NFT tracking)
+        for (let i = 0; i < 200; i++) {
+          const x = Math.random() * W;
+          const y = Math.random() * H;
+          const r = Math.random() * 4 + 1;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${Math.random() * 60 + 240}, 80%, 70%, ${Math.random() * 0.5 + 0.2})`;
+          ctx.fill();
+        }
+
+        // Geometric shapes for visual interest
+        // Left circle
+        const cg = ctx.createRadialGradient(200, 360, 20, 200, 360, 180);
+        cg.addColorStop(0, "rgba(108, 99, 255, 0.4)");
+        cg.addColorStop(1, "rgba(108, 99, 255, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(200, 360, 180, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Right circle
+        const cg2 = ctx.createRadialGradient(1080, 360, 20, 1080, 360, 200);
+        cg2.addColorStop(0, "rgba(255, 101, 132, 0.4)");
+        cg2.addColorStop(1, "rgba(255, 101, 132, 0)");
+        ctx.fillStyle = cg2;
+        ctx.beginPath();
+        ctx.arc(1080, 360, 200, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Diagonal decorative lines
+        ctx.strokeStyle = "rgba(255, 101, 132, 0.3)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.moveTo(800 + i * 30, 0);
+          ctx.lineTo(1000 + i * 30, H);
+          ctx.stroke();
+        }
+
+        // "SPECIAL OFFER" text
+        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.font = "bold 120px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PROMO", W / 2, 200);
+
+        // Main heading
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 72px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("SPECIAL OFFER", W / 2, 340);
+
+        // Subheading
+        ctx.font = "600 36px Segoe UI, sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.fillText("Exclusive Deal — Limited Time Only", W / 2, 400);
+
+        // 50% OFF badge
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 120, 440, 240, 80, 16);
+        const badgeGrad = ctx.createLinearGradient(
+          W / 2 - 120,
+          440,
+          W / 2 + 120,
+          520,
+        );
+        badgeGrad.addColorStop(0, "#6c63ff");
+        badgeGrad.addColorStop(1, "#ff6584");
+        ctx.fillStyle = badgeGrad;
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 42px Segoe UI, sans-serif";
+        ctx.fillText("50% OFF", W / 2, 495);
+
+        // Bottom text
+        ctx.font = "24px Segoe UI, sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+        ctx.fillText("Scan the QR code to experience AR", W / 2, 600);
+
+        // Unique corner markers for tracking
+        const corners = [
+          [20, 20],
+          [W - 60, 20],
+          [20, H - 60],
+          [W - 60, H - 60],
+        ];
+        corners.forEach(([cx, cy], i) => {
+          ctx.fillStyle = ["#6c63ff", "#ff6584", "#48c78e", "#f0c040"][i];
+          ctx.fillRect(cx, cy, 40, 40);
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx, cy, 40, 40);
+        });
+
+        // Small unique shapes scattered for tracking
+        for (let i = 0; i < 30; i++) {
+          const x = Math.random() * (W - 100) + 50;
+          const y = Math.random() * (H - 100) + 50;
+          const size = Math.random() * 12 + 4;
+          ctx.fillStyle = `hsla(${Math.random() * 360}, 70%, 60%, 0.6)`;
+          if (Math.random() > 0.5) {
+            ctx.fillRect(x, y, size, size);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x + size, y + size);
+            ctx.lineTo(x - size, y + size);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        document.getElementById("banner-preview").style.display = "block";
+        document.getElementById("banner-status").textContent =
+          '✓ Banner image generated! Click "Download as PNG" to save it.';
+      }
+
+      function downloadBanner() {
+        const canvas = document.getElementById("banner-canvas");
+        if (canvas.toDataURL("image/png") === "data:,") {
+          document.getElementById("banner-status").textContent =
+            "⚠️ Generate the banner first!";
+          return;
+        }
+        const link = document.createElement("a");
+        link.download = "banner.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        document.getElementById("banner-status").textContent =
+          "✓ Downloaded! Upload this to the NFT Marker Creator (Step 2).";
+      }
+
+      // ==================== VIDEO GENERATOR ====================
+      let videoBlob = null;
+
+      async function generateVideo() {
+        const status = document.getElementById("video-status");
+        const downloadBtn = document.getElementById("download-video-btn");
+        status.textContent = "⏳ Recording video frames... please wait";
+        downloadBtn.disabled = true;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext("2d");
+
+        // Check MediaRecorder support
+        if (!window.MediaRecorder) {
+          status.textContent =
+            "❌ Your browser does not support video recording. Use Chrome or Edge.";
+          return;
+        }
+
+        const stream = canvas.captureStream(30);
+        let mimeType = "video/webm;codecs=vp9";
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = "video/webm";
+        }
+
+        const recorder = new MediaRecorder(stream, {
+          mimeType: mimeType,
+          videoBitsPerSecond: 4000000,
+        });
+
+        const chunks = [];
+        recorder.ondataavailable = function (e) {
+          if (e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = function () {
+          videoBlob = new Blob(chunks, { type: "video/webm" });
+          const url = URL.createObjectURL(videoBlob);
+          const videoEl = document.getElementById("video-output");
+          videoEl.src = url;
+          document.getElementById("video-preview").style.display = "block";
+          downloadBtn.disabled = false;
+          status.textContent =
+            '✓ Video generated! Click "Download as MP4" to save. (Note: File will be .webm format — rename to promo.mp4 or use as-is)';
+        };
+
+        recorder.start();
+
+        // Animate 5 seconds of frames at 30fps
+        const totalFrames = 150;
+        const W = 1280,
+          H = 720;
+
+        for (let frame = 0; frame < totalFrames; frame++) {
+          const t = frame / totalFrames; // 0 to 1
+          const time = frame / 30; // seconds
+
+          // Background
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          const hueShift = t * 60;
+          bg.addColorStop(0, `hsl(${250 + hueShift}, 50%, 10%)`);
+          bg.addColorStop(0.5, `hsl(${270 + hueShift}, 40%, 18%)`);
+          bg.addColorStop(1, `hsl(${250 + hueShift}, 50%, 10%)`);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Animated particles
+          for (let i = 0; i < 40; i++) {
+            const px = (Math.sin(i * 0.7 + time * 2) * 0.5 + 0.5) * W;
+            const py = (Math.cos(i * 1.1 + time * 1.5) * 0.5 + 0.5) * H;
+            const pr = Math.sin(i + time * 3) * 3 + 4;
+            ctx.beginPath();
+            ctx.arc(px, py, Math.abs(pr), 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${(i * 25 + hueShift) % 360}, 80%, 70%, 0.5)`;
+            ctx.fill();
+          }
+
+          // Pulsing circles
+          const pulse = Math.sin(time * 4) * 0.3 + 0.7;
+          const cg = ctx.createRadialGradient(
+            W / 2,
+            H / 2,
+            20,
+            W / 2,
+            H / 2,
+            300 * pulse,
+          );
+          cg.addColorStop(0, "rgba(108, 99, 255, 0.3)");
+          cg.addColorStop(1, "rgba(108, 99, 255, 0)");
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, 300 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Main text with fade-in
+          const textAlpha = Math.min(1, t * 4);
+          ctx.globalAlpha = textAlpha;
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 80px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          const bounceY = Math.sin(time * 2) * 10;
+          ctx.fillText("SPECIAL OFFER", W / 2, 300 + bounceY);
+
+          // Sub text
+          ctx.font = "600 40px Segoe UI, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.8)";
+          ctx.fillText("50% OFF — Limited Time", W / 2, 380 + bounceY);
+
+          // CTA text
+          if (t > 0.3) {
+            const ctaAlpha = Math.min(1, (t - 0.3) * 5);
+            ctx.globalAlpha = ctaAlpha;
+
+            // Badge
+            ctx.beginPath();
+            ctx.roundRect(W / 2 - 160, 430, 320, 70, 35);
+            const btnGrad = ctx.createLinearGradient(
+              W / 2 - 160,
+              430,
+              W / 2 + 160,
+              500,
+            );
+            btnGrad.addColorStop(0, "#6c63ff");
+            btnGrad.addColorStop(1, "#ff6584");
+            ctx.fillStyle = btnGrad;
+            ctx.fill();
+
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 32px Segoe UI, sans-serif";
+            ctx.fillText("SHOP NOW", W / 2, 475);
+          }
+
+          // Animated border
+          ctx.globalAlpha = 0.5;
+          ctx.strokeStyle = "#6c63ff";
+          ctx.lineWidth = 4;
+          const borderOffset = (time * 100) % (2 * (W + H));
+          ctx.setLineDash([20, 20]);
+          ctx.lineDashOffset = -borderOffset;
+          ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
+
+          // Bottom branding
+          ctx.font = "20px Segoe UI, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.3)";
+          ctx.fillText("Your Brand — AR Promo Experience", W / 2, H - 40);
+
+          await new Promise((r) => setTimeout(r, 33)); // ~30fps
+        }
+
+        recorder.stop();
+      }
+
+      function downloadVideo() {
+        if (!videoBlob) {
+          document.getElementById("video-status").textContent =
+            "⚠️ Generate the video first!";
+          return;
+        }
+        const link = document.createElement("a");
+        link.download = "promo.mp4";
+        link.href = URL.createObjectURL(videoBlob);
+        link.click();
+        document.getElementById("video-status").textContent =
+          "✓ Downloaded! Place promo.mp4 in your AR Banner folder.";
+      }
+
+      // Auto-generate banner on load
+      window.addEventListener("load", generateBanner);
+    </script>
+  </body>
+</html>

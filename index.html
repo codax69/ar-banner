@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>AR Promo Banner — Scan & Experience</title>
+    <meta
+      name="description"
+      content="Point your camera at the promo banner to experience an immersive augmented reality video overlay. No app required."
+    />
+
+    <!-- PWA & Mobile -->
+    <meta name="theme-color" content="#0a0a1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.json" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="AR Promo Banner" />
+    <meta
+      property="og:description"
+      content="Scan the banner with your camera to unlock an AR promo video."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="banner.png" />
+
+    <!-- Preconnect to CDN -->
+    <link rel="preconnect" href="https://aframe.io" crossorigin />
+    <link rel="preconnect" href="https://raw.githack.com" crossorigin />
+
+    <!-- Preload critical assets -->
+    <link rel="preload" href="promo.mp4" as="video" type="video/mp4" />
+
+    <!-- A-Frame 1.6.0 -->
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <!-- AR.js with NFT support -->
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar-nft.js"></script>
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family:
+          "Segoe UI",
+          Inter,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: transparent;
+        color: #fff;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      /* ========= CAMERA FEED LAYERING ========= */
+      #arjs-video {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        object-fit: cover !important;
+        z-index: -2 !important;
+      }
+      .a-canvas {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: -1 !important;
+      }
+
+      /* ========= HTTPS REDIRECT SCREEN ========= */
+      #https-warning {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          135deg,
+          #0a0a1a 0%,
+          #1a1a3e 50%,
+          #0a0a1a 100%
+        );
+        padding: 24px;
+        text-align: center;
+      }
+      #https-warning.show {
+        display: flex;
+      }
+      #https-warning .icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+      }
+      #https-warning h2 {
+        font-size: 1.3rem;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #ff6584, #ff4444);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      #https-warning p {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.6);
+        max-width: 300px;
+        line-height: 1.6;
+        margin-bottom: 16px;
+      }
+      #https-warning a {
+        display: inline-block;
+        padding: 12px 28px;
+        border-radius: 50px;
+        background: linear-gradient(135deg, #6c63ff, #ff6584);
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+
+      /* ========= ERROR SCREEN ========= */
+      #error-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 99998;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          135deg,
+          #0a0a1a 0%,
+          #1a1a3e 50%,
+          #0a0a1a 100%
+        );
+        padding: 24px;
+        text-align: center;
+      }
+      #error-screen.show {
+        display: flex;
+      }
+      #error-screen .icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+      }
+      #error-screen h2 {
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #ff6584, #ff4444);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      #error-screen p {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.5);
+        max-width: 300px;
+        line-height: 1.6;
+        margin-bottom: 16px;
+      }
+      #error-screen button {
+        padding: 12px 28px;
+        border-radius: 50px;
+        border: none;
+        cursor: pointer;
+        background: linear-gradient(135deg, #6c63ff, #ff6584);
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      /* ========= LOADING OVERLAY ========= */
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          135deg,
+          #0a0a1a 0%,
+          #1a1a3e 50%,
+          #0a0a1a 100%
+        );
+        transition:
+          opacity 0.6s ease,
+          visibility 0.6s ease;
+      }
+      #loading-overlay.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .spinner {
+        width: 80px;
+        height: 80px;
+        position: relative;
+        margin-bottom: 32px;
+      }
+      .spinner::before,
+      .spinner::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 3px solid transparent;
+      }
+      .spinner::before {
+        border-top-color: #6c63ff;
+        border-right-color: #6c63ff;
+        animation: spin 1.2s linear infinite;
+      }
+      .spinner::after {
+        inset: 8px;
+        border-bottom-color: #ff6584;
+        border-left-color: #ff6584;
+        animation: spin 0.8s linear infinite reverse;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #6c63ff, #ff6584);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .loading-subtitle {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.5);
+        max-width: 280px;
+        text-align: center;
+        line-height: 1.5;
+      }
+      .loading-step {
+        margin-top: 24px;
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.35);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 0.8;
+        }
+      }
+
+      /* ========= TRACKING INDICATOR ========= */
+      #tracking-indicator {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        padding: 10px 24px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        transition: all 0.4s ease;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #tracking-indicator.searching {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: rgba(255, 255, 255, 0.8);
+      }
+      #tracking-indicator.found {
+        background: rgba(108, 99, 255, 0.25);
+        border: 1px solid rgba(108, 99, 255, 0.4);
+        color: #b8b3ff;
+      }
+      .scan-dots::after {
+        content: "";
+        animation: dots 1.5s steps(4, end) infinite;
+      }
+      @keyframes dots {
+        0% {
+          content: "";
+        }
+        25% {
+          content: ".";
+        }
+        50% {
+          content: "..";
+        }
+        75% {
+          content: "...";
+        }
+      }
+
+      /* ========= SCAN GUIDE ========= */
+      #scan-guide {
+        position: fixed;
+        bottom: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+        pointer-events: none;
+      }
+      #scan-guide.visible {
+        opacity: 1;
+      }
+      .scan-frame {
+        width: 200px;
+        height: 140px;
+        border: 2px solid rgba(108, 99, 255, 0.5);
+        border-radius: 12px;
+        position: relative;
+        animation: frame-pulse 2.5s ease-in-out infinite;
+      }
+      .scan-frame::before,
+      .scan-frame::after {
+        content: "";
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border-color: #6c63ff;
+        border-style: solid;
+      }
+      .scan-frame::before {
+        top: -2px;
+        left: -2px;
+        border-width: 3px 0 0 3px;
+        border-radius: 12px 0 0 0;
+      }
+      .scan-frame::after {
+        bottom: -2px;
+        right: -2px;
+        border-width: 0 3px 3px 0;
+        border-radius: 0 0 12px 0;
+      }
+      @keyframes frame-pulse {
+        0%,
+        100% {
+          border-color: rgba(108, 99, 255, 0.3);
+        }
+        50% {
+          border-color: rgba(108, 99, 255, 0.7);
+        }
+      }
+      .scan-text {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.6);
+        text-align: center;
+        max-width: 240px;
+      }
+
+      /* ========= TAP PROMPT ========= */
+      #tap-prompt {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+      }
+      #tap-prompt.show {
+        display: flex;
+      }
+      #tap-prompt span {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        padding: 20px 32px;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #fff;
+        text-align: center;
+        backdrop-filter: blur(8px);
+      }
+
+      /* ========= A-FRAME OVERRIDES ========= */
+      .a-enter-vr,
+      .a-orientation-modal {
+        display: none !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- ========== HTTPS WARNING ========== -->
+    <div id="https-warning">
+      <div class="icon">🔒</div>
+      <h2>HTTPS Required</h2>
+      <p>
+        Camera access requires a secure connection. Tap below to switch to
+        HTTPS.
+      </p>
+      <a id="https-link" href="#">Switch to HTTPS →</a>
+    </div>
+
+    <!-- ========== ERROR SCREEN ========== -->
+    <div id="error-screen">
+      <div class="icon">📷</div>
+      <h2 id="error-title">Camera Access Denied</h2>
+      <p id="error-message">
+        Please allow camera access in your browser settings and reload the page.
+      </p>
+      <button onclick="location.reload()">Reload Page</button>
+    </div>
+
+    <!-- ========== LOADING OVERLAY ========== -->
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-title">Initializing AR</div>
+      <div class="loading-subtitle">
+        Setting up camera and loading image tracking data&hellip;
+      </div>
+      <div class="loading-step" id="loading-step">Loading AR engine</div>
+    </div>
+
+    <!-- ========== TAP PROMPT ========== -->
+    <div id="tap-prompt">
+      <span>👆 Tap to enable video playback</span>
+    </div>
+
+    <!-- ========== TRACKING INDICATOR ========== -->
+    <div id="tracking-indicator" class="searching">
+      <span class="scan-dots">Scanning for banner</span>
+    </div>
+
+    <!-- ========== SCAN GUIDE ========== -->
+    <div id="scan-guide">
+      <div class="scan-frame"></div>
+      <div class="scan-text">Point your camera at the promo banner</div>
+    </div>
+
+    <!-- ========== AR SCENE ========== -->
+    <a-scene
+      vr-mode-ui="enabled: false"
+      loading-screen="enabled: false"
+      renderer="logarithmicDepthBuffer: true; precision: medium; antialias: true;"
+      arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best;"
+      embedded
+    >
+      <a-assets>
+        <video
+          id="promo-video"
+          src="promo.mp4"
+          preload="auto"
+          loop
+          muted
+          playsinline
+          webkit-playsinline
+          crossorigin="anonymous"
+        ></video>
+      </a-assets>
+
+      <a-nft
+        type="nft"
+        url="./banner"
+        smooth="true"
+        smoothCount="10"
+        smoothTolerance="0.01"
+        smoothThreshold="5"
+        id="nft-marker"
+      >
+        <a-video
+          src="#promo-video"
+          position="150 200 0"
+          rotation="-90 0 0"
+          width="300"
+          height="170"
+          id="ar-video"
+        ></a-video>
+      </a-nft>
+
+      <a-entity camera></a-entity>
+    </a-scene>
+
+    <!-- ========== PRODUCTION SCRIPT ========== -->
+    <script>
+      (function () {
+        "use strict";
+
+        // ---- HTTPS enforcement (required for camera on mobile) ----
+        if (
+          location.protocol === "http:" &&
+          location.hostname !== "localhost" &&
+          location.hostname !== "127.0.0.1"
+        ) {
+          var httpsWarning = document.getElementById("https-warning");
+          var httpsLink = document.getElementById("https-link");
+          httpsLink.href = location.href.replace("http:", "https:");
+          httpsWarning.classList.add("show");
+          return; // Stop — camera won't work over HTTP
+        }
+
+        // ---- DOM references ----
+        var loadingOverlay = document.getElementById("loading-overlay");
+        var loadingStep = document.getElementById("loading-step");
+        var trackingIndicator = document.getElementById("tracking-indicator");
+        var scanGuide = document.getElementById("scan-guide");
+        var tapPrompt = document.getElementById("tap-prompt");
+        var errorScreen = document.getElementById("error-screen");
+        var errorTitle = document.getElementById("error-title");
+        var errorMessage = document.getElementById("error-message");
+        var promoVideo = document.getElementById("promo-video");
+        var nftMarker = document.getElementById("nft-marker");
+        var arReady = false;
+        var videoReady = false;
+
+        function setStatus(t) {
+          if (loadingStep) loadingStep.textContent = t;
+        }
+
+        function hideLoading() {
+          if (arReady) return;
+          arReady = true;
+          loadingOverlay.classList.add("hidden");
+          scanGuide.classList.add("visible");
+        }
+
+        function showError(title, msg) {
+          errorTitle.textContent = title;
+          errorMessage.textContent = msg;
+          errorScreen.classList.add("show");
+          loadingOverlay.classList.add("hidden");
+        }
+
+        // ---- Camera permission check ----
+        function checkCamera() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showError(
+              "Camera Not Supported",
+              "Your browser does not support camera access. Try Chrome or Safari.",
+            );
+            return;
+          }
+        }
+        checkCamera();
+
+        // ---- Video playback ----
+        function playVideo() {
+          if (!promoVideo) return;
+          promoVideo.muted = true;
+          promoVideo.currentTime = 0;
+          var p = promoVideo.play();
+          if (p) {
+            p.then(function () {
+              videoReady = true;
+            }).catch(function () {
+              if (!videoReady) tapPrompt.classList.add("show");
+            });
+          }
+        }
+
+        function pauseVideo() {
+          if (promoVideo && !promoVideo.paused) promoVideo.pause();
+        }
+
+        // Tap-to-play for mobile autoplay policy
+        tapPrompt.addEventListener("click", function () {
+          tapPrompt.classList.remove("show");
+          videoReady = true;
+          promoVideo.muted = true;
+          promoVideo.play().catch(function () {});
+        });
+
+        // ---- Marker events ----
+        if (nftMarker) {
+          nftMarker.addEventListener("markerFound", function () {
+            console.log("[AR] Marker FOUND");
+            trackingIndicator.className = "found";
+            trackingIndicator.innerHTML = "✨ Banner Detected";
+            scanGuide.classList.remove("visible");
+            playVideo();
+          });
+
+          nftMarker.addEventListener("markerLost", function () {
+            console.log("[AR] Marker LOST");
+            trackingIndicator.className = "searching";
+            trackingIndicator.innerHTML =
+              '<span class="scan-dots">Scanning for banner</span>';
+            scanGuide.classList.add("visible");
+            pauseVideo();
+          });
+        }
+
+        // ---- AR.js ready ----
+        setStatus("Loading NFT image data");
+        window.addEventListener("arjs-nft-loaded", function () {
+          console.log("[AR] NFT data loaded");
+          setStatus("AR engine ready");
+          setTimeout(hideLoading, 500);
+        });
+
+        // Fallback timeout
+        setTimeout(function () {
+          if (!arReady) {
+            console.log("[AR] Fallback: hiding loading overlay");
+            hideLoading();
+          }
+        }, 12000);
+
+        // Preload video
+        if (promoVideo) promoVideo.load();
+
+        // ---- Global error handler ----
+        window.addEventListener("error", function (e) {
+          console.error("[AR] Error:", e.message);
+        });
+
+        // ---- Register Service Worker ----
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .then(function (reg) {
+              console.log("[SW] Registered:", reg.scope);
+            })
+            .catch(function (err) {
+              console.warn("[SW] Registration failed:", err);
+            });
+        }
+      })();
+    </script>
+  </body>
+</html>

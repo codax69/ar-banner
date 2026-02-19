@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>AR Promo Banner — Demo</title>
+    <meta
+      name="description"
+      content="AR promo banner demo using Hiro marker pattern. Point your camera at the Hiro marker to see the video overlay."
+    />
+    <meta name="theme-color" content="#0a0a1a" />
+
+    <!-- A-Frame + AR.js (marker-based, no NFT files needed) -->
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: transparent;
+        color: #fff;
+      }
+
+      /* Loading Overlay */
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #0a0a1a, #1a1a3e, #0a0a1a);
+        transition:
+          opacity 0.6s ease,
+          visibility 0.6s ease;
+      }
+      #loading-overlay.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .spinner {
+        width: 70px;
+        height: 70px;
+        position: relative;
+        margin-bottom: 28px;
+      }
+      .spinner::before,
+      .spinner::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 3px solid transparent;
+      }
+      .spinner::before {
+        border-top-color: #6c63ff;
+        border-right-color: #6c63ff;
+        animation: spin 1.2s linear infinite;
+      }
+      .spinner::after {
+        inset: 8px;
+        border-bottom-color: #ff6584;
+        border-left-color: #ff6584;
+        animation: spin 0.8s linear infinite reverse;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+        background: linear-gradient(90deg, #6c63ff, #ff6584);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .loading-sub {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.4);
+        text-align: center;
+        max-width: 280px;
+        line-height: 1.5;
+      }
+
+      /* Tracking Indicator */
+      #tracking-indicator {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        pointer-events: none;
+        transition: all 0.4s ease;
+      }
+      #tracking-indicator.searching {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: rgba(255, 255, 255, 0.7);
+      }
+      #tracking-indicator.found {
+        background: rgba(108, 99, 255, 0.25);
+        border: 1px solid rgba(108, 99, 255, 0.4);
+        color: #b8b3ff;
+      }
+
+      /* Help Panel */
+      #help-panel {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 16px 20px;
+        max-width: 340px;
+        width: 90%;
+        text-align: center;
+        transition: opacity 0.4s ease;
+      }
+      #help-panel.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #help-panel h3 {
+        font-size: 0.9rem;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #6c63ff, #ff6584);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      #help-panel p {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.5);
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+      #help-panel a {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, #6c63ff, #ff6584);
+        color: #fff;
+        text-decoration: none;
+      }
+
+      /* A-Frame overrides */
+      .a-enter-vr,
+      .a-orientation-modal {
+        display: none !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-title">Starting AR Demo</div>
+      <div class="loading-sub">Initializing camera and AR engine…</div>
+    </div>
+
+    <!-- Tracking Status -->
+    <div id="tracking-indicator" class="searching">
+      🔍 Point camera at Hiro marker
+    </div>
+
+    <!-- Help Panel -->
+    <div id="help-panel">
+      <h3>📱 How to Test</h3>
+      <p>
+        Print or display the <strong>Hiro marker</strong> on another screen,
+        then point this camera at it.
+      </p>
+      <a
+        href="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png"
+        target="_blank"
+        >View Hiro Marker ↗</a
+      >
+    </div>
+
+    <!-- AR Scene (Hiro marker - works out of the box, no files needed) -->
+    <a-scene
+      vr-mode-ui="enabled: false"
+      loading-screen="enabled: false"
+      renderer="logarithmicDepthBuffer: true; precision: medium;"
+      arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best;"
+      embedded
+    >
+      <a-assets>
+        <video
+          id="demo-video"
+          playsinline
+          webkit-playsinline
+          muted
+          loop
+          crossorigin="anonymous"
+        ></video>
+      </a-assets>
+
+      <!-- Hiro marker (built-in, no external files) -->
+      <a-marker preset="hiro" id="hiro-marker">
+        <!-- Video plane -->
+        <a-video
+          src="#demo-video"
+          position="0 0.1 0"
+          rotation="-90 0 0"
+          width="2"
+          height="1.125"
+        ></a-video>
+
+        <!-- Floating 3D text above video -->
+        <a-text
+          value="SPECIAL OFFER"
+          position="0 0.2 0.7"
+          rotation="-90 0 0"
+          align="center"
+          color="#ffffff"
+          width="2.5"
+          font="mozillavr"
+        ></a-text>
+
+        <a-text
+          value="50% OFF"
+          position="0 0.2 -0.7"
+          rotation="-90 0 0"
+          align="center"
+          color="#ff6584"
+          width="3"
+          font="mozillavr"
+        ></a-text>
+      </a-marker>
+
+      <a-entity camera></a-entity>
+    </a-scene>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const loadingOverlay = document.getElementById("loading-overlay");
+        const trackingIndicator = document.getElementById("tracking-indicator");
+        const helpPanel = document.getElementById("help-panel");
+        const marker = document.getElementById("hiro-marker");
+        const video = document.getElementById("demo-video");
+
+        // --- Generate a sample video using Canvas + MediaRecorder ---
+        async function createDemoVideo() {
+          const canvas = document.createElement("canvas");
+          canvas.width = 640;
+          canvas.height = 360;
+          const ctx = canvas.getContext("2d");
+
+          if (!window.MediaRecorder) {
+            console.warn("MediaRecorder not available");
+            return;
+          }
+
+          const stream = canvas.captureStream(24);
+          let mimeType = "video/webm;codecs=vp8";
+          if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = "video/webm";
+
+          const recorder = new MediaRecorder(stream, {
+            mimeType,
+            videoBitsPerSecond: 2000000,
+          });
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+          };
+
+          return new Promise((resolve) => {
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: "video/webm" });
+              resolve(URL.createObjectURL(blob));
+            };
+
+            recorder.start();
+            const W = 640,
+              H = 360;
+            const totalFrames = 120; // 5 sec at 24fps
+            let frame = 0;
+
+            function drawFrame() {
+              const t = frame / totalFrames;
+              const time = frame / 24;
+
+              // Background
+              const bg = ctx.createLinearGradient(0, 0, W, H);
+              const hue = t * 60;
+              bg.addColorStop(0, `hsl(${250 + hue}, 50%, 8%)`);
+              bg.addColorStop(0.5, `hsl(${270 + hue}, 40%, 16%)`);
+              bg.addColorStop(1, `hsl(${250 + hue}, 50%, 8%)`);
+              ctx.fillStyle = bg;
+              ctx.fillRect(0, 0, W, H);
+
+              // Particles
+              for (let i = 0; i < 20; i++) {
+                const px = (Math.sin(i * 0.7 + time * 2) * 0.5 + 0.5) * W;
+                const py = (Math.cos(i * 1.1 + time * 1.5) * 0.5 + 0.5) * H;
+                ctx.beginPath();
+                ctx.arc(
+                  px,
+                  py,
+                  Math.abs(Math.sin(i + time * 3) * 3 + 3),
+                  0,
+                  Math.PI * 2,
+                );
+                ctx.fillStyle = `hsla(${(i * 30 + hue) % 360}, 80%, 70%, 0.5)`;
+                ctx.fill();
+              }
+
+              // Glow
+              const pulse = Math.sin(time * 4) * 0.3 + 0.7;
+              const glow = ctx.createRadialGradient(
+                W / 2,
+                H / 2,
+                10,
+                W / 2,
+                H / 2,
+                150 * pulse,
+              );
+              glow.addColorStop(0, "rgba(108,99,255,0.3)");
+              glow.addColorStop(1, "rgba(108,99,255,0)");
+              ctx.fillStyle = glow;
+              ctx.beginPath();
+              ctx.arc(W / 2, H / 2, 150 * pulse, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Text
+              const alpha = Math.min(1, t * 5);
+              ctx.globalAlpha = alpha;
+              const bounce = Math.sin(time * 2) * 6;
+
+              ctx.fillStyle = "#fff";
+              ctx.font = "bold 48px Segoe UI, sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText("SPECIAL OFFER", W / 2, 150 + bounce);
+
+              ctx.font = "600 28px Segoe UI, sans-serif";
+              ctx.fillStyle = "rgba(255,255,255,0.8)";
+              ctx.fillText("50% OFF — Limited Time", W / 2, 200 + bounce);
+
+              // Button
+              if (t > 0.2) {
+                ctx.globalAlpha = Math.min(1, (t - 0.2) * 5);
+                ctx.beginPath();
+                ctx.roundRect(W / 2 - 100, 230, 200, 50, 25);
+                const btnGrad = ctx.createLinearGradient(
+                  W / 2 - 100,
+                  230,
+                  W / 2 + 100,
+                  280,
+                );
+                btnGrad.addColorStop(0, "#6c63ff");
+                btnGrad.addColorStop(1, "#ff6584");
+                ctx.fillStyle = btnGrad;
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 22px Segoe UI, sans-serif";
+                ctx.fillText("SHOP NOW", W / 2, 263);
+              }
+
+              ctx.globalAlpha = 1;
+              ctx.font = "14px Segoe UI, sans-serif";
+              ctx.fillStyle = "rgba(255,255,255,0.3)";
+              ctx.fillText("AR Promo Demo", W / 2, H - 20);
+
+              frame++;
+              if (frame < totalFrames) {
+                setTimeout(drawFrame, 42);
+              } else {
+                recorder.stop();
+              }
+            }
+
+            drawFrame();
+          });
+        }
+
+        // --- Marker events ---
+        marker.addEventListener("markerFound", () => {
+          trackingIndicator.className = "found";
+          trackingIndicator.textContent = "✨ Marker Detected — Playing Video";
+          helpPanel.classList.add("hidden");
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+
+        marker.addEventListener("markerLost", () => {
+          trackingIndicator.className = "searching";
+          trackingIndicator.textContent = "🔍 Point camera at Hiro marker";
+          helpPanel.classList.remove("hidden");
+          if (!video.paused) video.pause();
+        });
+
+        // --- Init ---
+        async function init() {
+          // Generate demo video
+          const videoUrl = await createDemoVideo();
+          if (videoUrl) {
+            video.src = videoUrl;
+            video.load();
+          }
+
+          // Hide loading
+          setTimeout(() => {
+            loadingOverlay.classList.add("hidden");
+          }, 1500);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init);
+        } else {
+          init();
+        }
+      })();
+    </script>
+  </body>
+</html>
